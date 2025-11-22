@@ -1,0 +1,1330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D Chest Cavity - Nursing Education</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            overflow: hidden;
+        }
+
+        .container {
+            display: flex;
+            height: 100vh;
+        }
+
+        .scene-container {
+            flex: 1;
+            position: relative;
+        }
+
+        .controls-panel {
+            width: 320px;
+            background: rgba(255, 255, 255, 0.95);
+            padding: 20px;
+            box-shadow: -5px 0 15px rgba(0, 0, 0, 0.1);
+            overflow-y: auto;
+            max-height: 100vh;
+        }
+
+        .title {
+            text-align: center;
+            color: #2c3e50;
+            margin-bottom: 20px;
+            font-size: 22px;
+            font-weight: bold;
+        }
+
+        .control-section {
+            margin-bottom: 20px;
+            padding: 15px;
+            background: rgba(255, 255, 255, 0.9);
+            border-radius: 10px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .section-title {
+            font-weight: bold;
+            margin-bottom: 15px;
+            color: #34495e;
+            font-size: 16px;
+            border-bottom: 2px solid #3498db;
+            padding-bottom: 5px;
+        }
+
+        .layer-control {
+            margin-bottom: 15px;
+        }
+
+        .layer-label {
+            font-weight: bold;
+            margin-bottom: 8px;
+            color: #34495e;
+            font-size: 14px;
+        }
+
+        .layer-description {
+            font-size: 11px;
+            color: #7f8c8d;
+            margin-bottom: 10px;
+            line-height: 1.3;
+        }
+
+        .slider-container {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+
+        .slider {
+            flex: 1;
+            height: 5px;
+            border-radius: 3px;
+            background: #ddd;
+            outline: none;
+            -webkit-appearance: none;
+        }
+
+        .slider::-webkit-slider-thumb {
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #3498db;
+            cursor: pointer;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+        }
+
+        .slider::-moz-range-thumb {
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #3498db;
+            cursor: pointer;
+            border: none;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+        }
+
+        .opacity-value {
+            font-weight: bold;
+            min-width: 35px;
+            text-align: center;
+            color: #2c3e50;
+            font-size: 12px;
+        }
+
+        .button-row {
+            display: flex;
+            gap: 6px;
+            margin-bottom: 8px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 7px 10px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 10px;
+            font-weight: bold;
+            transition: all 0.3s;
+            flex: 1;
+            min-width: 70px;
+        }
+
+        .btn-primary { background: #3498db; color: white; }
+        .btn-primary:hover { background: #2980b9; }
+        .btn-secondary { background: #95a5a6; color: white; }
+        .btn-secondary:hover { background: #7f8c8d; }
+        .btn-success { background: #27ae60; color: white; }
+        .btn-success:hover { background: #229954; }
+        .btn-warning { background: #f39c12; color: white; }
+        .btn-warning:hover { background: #e67e22; }
+        .btn-danger { background: #e74c3c; color: white; }
+        .btn-danger:hover { background: #c0392b; }
+
+        .toggle-btn {
+            background: #ecf0f1;
+            color: #2c3e50;
+            font-size: 9px;
+            padding: 6px 8px;
+        }
+
+        .toggle-btn.active { background: #3498db; color: white; }
+
+        .legend {
+            margin-top: 15px;
+            padding: 15px;
+            background: rgba(46, 204, 113, 0.1);
+            border-radius: 8px;
+            border-left: 4px solid #2ecc71;
+        }
+
+        .legend h4 {
+            margin: 0 0 10px 0;
+            color: #2c3e50;
+            font-size: 14px;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            margin-bottom: 6px;
+            font-size: 11px;
+            color: #7f8c8d;
+        }
+
+        .color-box {
+            width: 14px;
+            height: 14px;
+            border-radius: 3px;
+            margin-right: 8px;
+            border: 1px solid #ddd;
+        }
+
+        .instructions {
+            background: rgba(52, 152, 219, 0.1);
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 20px;
+            border-left: 4px solid #3498db;
+        }
+
+        .instructions h3 {
+            margin: 0 0 10px 0;
+            color: #2c3e50;
+            font-size: 14px;
+        }
+
+        .instructions p {
+            margin: 0;
+            color: #7f8c8d;
+            font-size: 12px;
+            line-height: 1.4;
+        }
+
+        .tooltip {
+            position: absolute;
+            background: rgba(44, 62, 80, 0.95);
+            color: white;
+            padding: 10px;
+            border-radius: 8px;
+            font-size: 12px;
+            max-width: 200px;
+            z-index: 1001;
+            display: none;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+        }
+
+        .quiz-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            display: none;
+            z-index: 2000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .quiz-content {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            max-width: 500px;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+
+        .quiz-question {
+            margin-bottom: 20px;
+        }
+
+        .quiz-options {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .quiz-option {
+            padding: 12px;
+            border: 2px solid #bdc3c7;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .quiz-option:hover {
+            border-color: #3498db;
+            background: rgba(52, 152, 219, 0.1);
+        }
+
+        .quiz-option.correct {
+            border-color: #27ae60;
+            background: rgba(39, 174, 96, 0.1);
+        }
+
+        .quiz-option.incorrect {
+            border-color: #e74c3c;
+            background: rgba(231, 76, 60, 0.1);
+        }
+
+        .mode-indicator {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            background: rgba(44, 62, 80, 0.9);
+            color: white;
+            padding: 8px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            z-index: 100;
+            display: none;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: #ecf0f1;
+            border-radius: 4px;
+            overflow: hidden;
+            margin: 10px 0;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: #3498db;
+            transition: width 0.3s;
+        }
+
+        .floating-info {
+            position: absolute;
+            background: rgba(255, 255, 255, 0.95);
+            padding: 10px;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+            font-size: 12px;
+            z-index: 1000;
+            display: none;
+            max-width: 200px;
+        }
+
+        .annotation-marker {
+            position: absolute;
+            width: 12px;
+            height: 12px;
+            background: #f39c12;
+            border-radius: 50%;
+            cursor: pointer;
+            animation: bounce 1s infinite;
+            z-index: 999;
+        }
+
+        @keyframes bounce {
+            0%, 20%, 50%, 80%, 100% { transform: translateY(0); }
+            40% { transform: translateY(-5px); }
+            60% { transform: translateY(-3px); }
+        }
+
+        .annotation-text {
+            position: absolute;
+            background: rgba(243, 156, 18, 0.95);
+            color: white;
+            padding: 8px;
+            border-radius: 6px;
+            font-size: 11px;
+            max-width: 150px;
+            z-index: 1000;
+            display: none;
+        }
+
+        .bookmark-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px;
+            margin-bottom: 5px;
+            background: #ecf0f1;
+            border-radius: 6px;
+            font-size: 11px;
+        }
+
+        .bookmark-name {
+            flex: 1;
+            margin-right: 5px;
+        }
+
+        .bookmark-actions {
+            display: flex;
+            gap: 3px;
+        }
+
+        .bookmark-btn {
+            padding: 3px 6px;
+            font-size: 9px;
+            border: none;
+            border-radius: 3px;
+            cursor: pointer;
+        }
+
+        .bookmark-load { background: #27ae60; color: white; }
+        .bookmark-delete { background: #e74c3c; color: white; }
+
+        .data-export {
+            background: rgba(52, 152, 219, 0.1);
+            padding: 10px;
+            border-radius: 6px;
+            margin-top: 10px;
+        }
+
+        .keyboard-shortcuts {
+            background: rgba(155, 89, 182, 0.1);
+            padding: 10px;
+            border-radius: 6px;
+            margin-top: 10px;
+            font-size: 10px;
+        }
+
+        .shortcut-item {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 3px;
+        }
+
+        .shortcut-key {
+            background: #34495e;
+            color: white;
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-size: 9px;
+        }
+
+        .accessibility-controls {
+            background: rgba(46, 204, 113, 0.1);
+            padding: 10px;
+            border-radius: 6px;
+            margin-top: 10px;
+        }
+
+        .high-contrast { filter: contrast(150%) brightness(120%); }
+        .colorblind-mode { filter: sepia(100%) hue-rotate(180deg) saturate(80%); }
+
+        .sound-controls {
+            display: flex;
+            gap: 5px;
+            margin-top: 8px;
+        }
+
+        .sound-slider {
+            flex: 1;
+        }
+
+        .fps-counter {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: rgba(0, 0, 0, 0.7);
+            color: white;
+            padding: 5px 10px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-family: monospace;
+            z-index: 100;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="scene-container" id="sceneContainer">
+            <div class="mode-indicator" id="modeIndicator"></div>
+            <div class="fps-counter" id="fpsCounter">FPS: 60</div>
+        </div>
+        <div class="controls-panel">
+            <div class="title">3D Chest Cavity Lab</div>
+            
+            <!-- Layer Opacity Controls -->
+            <div class="control-section">
+                <div class="section-title">Layer Opacity</div>
+                
+                <div class="layer-control">
+                    <div class="layer-label">Outer Layer - Chest Wall</div>
+                    <div class="layer-description">Sternum, ribs, intercostal muscles, subcutaneous tissue</div>
+                    <div class="slider-container">
+                        <input type="range" class="slider" id="outerOpacity" min="0" max="100" value="60">
+                        <span class="opacity-value" id="outerValue">60%</span>
+                    </div>
+                </div>
+
+                <div class="layer-control">
+                    <div class="layer-label">Middle Layer - Pleural Cavities</div>
+                    <div class="layer-description">Pleural membranes, lungs, pleural fluid</div>
+                    <div class="slider-container">
+                        <input type="range" class="slider" id="middleOpacity" min="0" max="100" value="40">
+                        <span class="opacity-value" id="middleValue">40%</span>
+                    </div>
+                </div>
+
+                <div class="layer-control">
+                    <div class="layer-label">Inner Layer - Heart & Mediastinum</div>
+                    <div class="layer-description">Heart, great vessels, trachea, esophagus</div>
+                    <div class="slider-container">
+                        <input type="range" class="slider" id="innerOpacity" min="0" max="100" value="50">
+                        <span class="opacity-value" id="innerValue">50%</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Layer Focus Controls -->
+            <div class="control-section">
+                <div class="section-title">Layer Focus</div>
+                <div class="button-row">
+                    <button class="btn btn-primary" onclick="focusLayer('outer')">Focus Outer</button>
+                    <button class="btn btn-primary" onclick="focusLayer('middle')">Focus Middle</button>
+                    <button class="btn btn-primary" onclick="focusLayer('inner')">Focus Inner</button>
+                </div>
+                <div class="button-row">
+                    <button class="btn btn-secondary" onclick="resetFocus()">Reset Focus</button>
+                    <button class="btn btn-warning" onclick="highlightLayers()">Highlight All</button>
+                </div>
+            </div>
+
+            <!-- Animations -->
+            <div class="control-section">
+                <div class="section-title">Animations</div>
+                <div class="button-row">
+                    <button class="btn btn-success toggle-btn" id="breathingBtn" onclick="toggleBreathing()">Breathing</button>
+                    <button class="btn btn-success toggle-btn" id="heartbeatBtn" onclick="toggleHeartbeat()">Heartbeat</button>
+                </div>
+                <div class="button-row">
+                    <button class="btn btn-secondary toggle-btn" id="rotationBtn" onclick="toggleAutoRotation()">Auto Rotate</button>
+                </div>
+            </div>
+
+            <!-- Lighting Modes -->
+            <div class="control-section">
+                <div class="section-title">Lighting Modes</div>
+                <div class="button-row">
+                    <button class="btn btn-primary toggle-btn" id="anatomyMode" onclick="setLightingMode('anatomy')">Anatomy</button>
+                    <button class="btn btn-primary toggle-btn" id="clinicalMode" onclick="setLightingMode('clinical')">Clinical</button>
+                </div>
+                <div class="button-row">
+                    <button class="btn btn-primary toggle-btn" id="xrayMode" onclick="setLightingMode('xray')">X-Ray</button>
+                    <button class="btn btn-primary toggle-btn" id="realisticMode" onclick="setLightingMode('realistic')">Realistic</button>
+                </div>
+            </div>
+
+            <!-- Cross-Sectional Views -->
+            <div class="control-section">
+                <div class="section-title">Cross-Sections</div>
+                <div class="button-row">
+                    <button class="btn btn-secondary toggle-btn" id="sagittalBtn" onclick="setCrossSection('sagittal')">Sagittal</button>
+                    <button class="btn btn-secondary toggle-btn" id="coronalBtn" onclick="setCrossSection('coronal')">Coronal</button>
+                </div>
+                <div class="button-row">
+                    <button class="btn btn-secondary toggle-btn" id="transverseBtn" onclick="setCrossSection('transverse')">Transverse</button>
+                    <button class="btn btn-secondary" onclick="resetCrossSection()">Reset</button>
+                </div>
+                <div class="slider-container">
+                    <span style="font-size: 11px; color: #7f8c8d;">Slice Position:</span>
+                    <input type="range" class="slider" id="slicePosition" min="-5" max="5" value="0">
+                </div>
+            </div>
+
+            <!-- Camera Presets -->
+            <div class="control-section">
+                <div class="section-title">Camera Views</div>
+                <div class="button-row">
+                    <button class="btn btn-primary" onclick="setCameraView('anterior')">Anterior</button>
+                    <button class="btn btn-primary" onclick="setCameraView('lateral')">Lateral</button>
+                </div>
+                <div class="button-row">
+                    <button class="btn btn-primary" onclick="setCameraView('posterior')">Posterior</button>
+                    <button class="btn btn-primary" onclick="setCameraView('superior')">Superior</button>
+                </div>
+                <div class="button-row">
+                    <button class="btn btn-primary" onclick="setCameraView('inferior')">Inferior</button>
+                    <button class="btn btn-primary" onclick="setCameraView('closeHeart')">Heart Focus</button>
+                </div>
+            </div>
+
+            <!-- Educational Tools -->
+            <div class="control-section">
+                <div class="section-title">Learning Tools</div>
+                <div class="button-row">
+                    <button class="btn btn-success toggle-btn" id="hotspotsBtn" onclick="toggleHotspots()">Hotspots</button>
+                    <button class="btn btn-success toggle-btn" id="measureBtn" onclick="toggleMeasurement()">Measure</button>
+                </div>
+                <div class="button-row">
+                    <button class="btn btn-warning" onclick="startGuidedTour()">Start Tour</button>
+                    <button class="btn btn-warning" onclick="startQuiz()">Quiz Mode</button>
+                </div>
+                <div class="button-row">
+                    <button class="btn btn-success toggle-btn" id="annotationBtn" onclick="toggleAnnotation()">Annotate</button>
+                    <button class="btn btn-success toggle-btn" id="bookmarkBtn" onclick="toggleBookmark()">Bookmark</button>
+                </div>
+            </div>
+
+            <!-- Bookmarks -->
+            <div class="control-section">
+                <div class="section-title">Saved Views</div>
+                <div id="bookmarkList"></div>
+                <div class="button-row">
+                    <button class="btn btn-secondary" onclick="saveCurrentView()">Save View</button>
+                    <button class="btn btn-secondary" onclick="clearAllBookmarks()">Clear All</button>
+                </div>
+            </div>
+
+            <!-- Export Data -->
+            <div class="data-export">
+                <div class="button-row">
+                    <button class="btn btn-primary" onclick="exportQuizResults()">Export Quiz</button>
+                    <button class="btn btn-primary" onclick="exportMeasurements()">Export Data</button>
+                </div>
+                <div class="button-row">
+                    <button class="btn btn-primary" onclick="captureScreenshot()">Screenshot</button>
+                </div>
+            </div>
+
+            <!-- Legend -->
+            <div class="legend">
+                <h4>Layer Colors</h4>
+                <div class="legend-item">
+                    <div class="color-box" style="background-color: rgba(255, 206, 84, 0.8);"></div>
+                    Chest Wall (Outer)
+                </div>
+                <div class="legend-item">
+                    <div class="color-box" style="background-color: rgba(54, 162, 235, 0.8);"></div>
+                    Pleural Cavities (Middle)
+                </div>
+                <div class="legend-item">
+                    <div class="color-box" style="background-color: rgba(255, 99, 132, 0.8);"></div>
+                    Heart & Mediastinum (Inner)
+                </div>
+            </div>
+
+            <!-- Instructions -->
+            <div class="instructions">
+                <h3>Controls</h3>
+                <p>• Click and drag to rotate<br>
+                • Scroll to zoom<br>
+                • Use controls to explore<br>
+                • Click hotspots for info</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quiz Modal -->
+    <div class="quiz-modal" id="quizModal">
+        <div class="quiz-content">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                <h2 style="margin: 0; color: #2c3e50;">Anatomy Quiz</h2>
+                <button class="btn btn-danger" onclick="closeQuiz()">Close</button>
+            </div>
+            <div id="quizContent"></div>
+        </div>
+    </div>
+
+    <!-- Tooltip -->
+    <div class="tooltip" id="tooltip"></div>
+
+    <script>
+        let scene, camera, renderer, controls;
+        let outerLayer, middleLayer, innerLayer;
+        let heart, leftLung, rightLung, mediastinum;
+        
+        // Animation states
+        let breathingEnabled = false;
+        let heartbeatEnabled = false;
+        let autoRotationEnabled = false;
+        let hotspotsEnabled = false;
+        let measurementEnabled = false;
+        let guidedTourActive = false;
+        let annotationEnabled = false;
+        let bookmarkEnabled = false;
+        
+        // Visual states
+        let wireframeEnabled = false;
+        let illustrationMode = false;
+        let texturesEnabled = true;
+        let shadowsEnabled = true;
+        
+        // Lighting modes
+        let currentLightingMode = 'anatomy';
+        
+        // Cross-section state
+        let currentCrossSection = null;
+        
+        // Measurement state
+        let measurementStart = null;
+        let measurementLine = null;
+        let measurementText = null;
+        
+        // Hotspots
+        let hotspotObjects = [];
+        
+        // Annotations
+        let annotationObjects = [];
+        
+        // Bookmarks
+        let bookmarks = JSON.parse(localStorage.getItem('anatomyBookmarks') || '[]');
+        
+        // Quiz state
+        let currentQuizIndex = 0;
+        let quizScore = 0;
+        let quizQuestions = [];
+        
+        function init() {
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0xf0f0f0);
+
+            camera = new THREE.PerspectiveCamera(75, (window.innerWidth - 320) / window.innerHeight, 0.1, 1000);
+            camera.position.set(8, 5, 8);
+
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(window.innerWidth - 320, window.innerHeight);
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            document.getElementById('sceneContainer').appendChild(renderer.domElement);
+
+            controls = new THREE.OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.05;
+
+            setupLighting();
+            createLayers();
+            createHotspots();
+            setupEventListeners();
+            initQuiz();
+            updateBookmarksDisplay();
+            animate();
+        }
+
+        function setupLighting() {
+            const existingLights = scene.children.filter(child => child.isLight);
+            existingLights.forEach(light => scene.remove(light));
+
+            const ambientLight = new THREE.AmbientLight(0x404040, 0.6);
+            scene.add(ambientLight);
+
+            setLightingMode('anatomy');
+        }
+
+        function setLightingMode(mode) {
+            currentLightingMode = mode;
+            
+            document.querySelectorAll('[id$="Mode"]').forEach(btn => btn.classList.remove('active'));
+            document.getElementById(mode + 'Mode').classList.add('active');
+
+            const indicator = document.getElementById('modeIndicator');
+            
+            switch(mode) {
+                case 'anatomy':
+                    scene.background = new THREE.Color(0xf0f0f0);
+                    indicator.textContent = 'Anatomy Mode';
+                    addDirectionalLight(0xffffff, 0.8, [10, 10, 5]);
+                    addPointLight(0xffffff, 0.5, [-10, 10, -5]);
+                    break;
+                case 'clinical':
+                    scene.background = new THREE.Color(0x2c3e50);
+                    indicator.textContent = 'Clinical Mode';
+                    addSpotLight(0xffffff, 0.9, [0, 15, 0], [0, 0, 0]);
+                    addPointLight(0x87ceeb, 0.3, [0, 5, 0]);
+                    break;
+                case 'xray':
+                    scene.background = new THREE.Color(0x000000);
+                    indicator.textContent = 'X-Ray Mode';
+                    adjustMaterialsForXray();
+                    addPointLight(0x00ffff, 0.4, [0, 0, 10]);
+                    break;
+                case 'realistic':
+                    scene.background = new THREE.Color(0x1a1a2e);
+                    indicator.textContent = 'Realistic Mode';
+                    addDirectionalLight(0xfff8dc, 1.0, [10, 15, 8]);
+                    addPointLight(0xffa500, 0.6, [-8, 12, -6]);
+                    addPointLight(0x4169e1, 0.4, [8, 8, 6]);
+                    break;
+            }
+            
+            indicator.style.display = 'block';
+            setTimeout(() => indicator.style.display = 'none', 2000);
+        }
+
+        function addDirectionalLight(color, intensity, position) {
+            const light = new THREE.DirectionalLight(color, intensity);
+            light.position.set(...position);
+            light.castShadow = shadowsEnabled;
+            light.shadow.mapSize.width = 2048;
+            light.shadow.mapSize.height = 2048;
+            scene.add(light);
+        }
+
+        function addPointLight(color, intensity, position) {
+            const light = new THREE.PointLight(color, intensity);
+            light.position.set(...position);
+            scene.add(light);
+        }
+
+        function addSpotLight(color, intensity, position, target) {
+            const light = new THREE.SpotLight(color, intensity);
+            light.position.set(...position);
+            light.target.position.set(...target);
+            scene.add(light);
+            scene.add(light.target);
+        }
+
+        function adjustMaterialsForXray() {
+            [outerLayer, middleLayer, innerLayer, heart, leftLung, rightLung, mediastinum].forEach(obj => {
+                if (obj && obj.material) {
+                    obj.material.transparent = true;
+                    obj.material.opacity = 0.3;
+                    obj.material.color.setHex(0x00ffff);
+                    obj.material.emissive.setHex(0x001122);
+                }
+            });
+        }
+
+        function createLayers() {
+            // Outer Layer
+            const outerGeometry = new THREE.BoxGeometry(6, 8, 4);
+            const outerMaterial = new THREE.MeshLambertMaterial({
+                color: 0xffce54, transparent: true, opacity: 0.6, side: THREE.DoubleSide
+            });
+            outerLayer = new THREE.Mesh(outerGeometry, outerMaterial);
+            outerLayer.position.set(0, 0, 0);
+            outerLayer.castShadow = shadowsEnabled;
+            outerLayer.receiveShadow = shadowsEnabled;
+            scene.add(outerLayer);
+
+            // Middle Layer
+            const middleGeometry = new THREE.BoxGeometry(5.5, 7.5, 3.5);
+            const middleMaterial = new THREE.MeshLambertMaterial({
+                color: 0x36a2eb, transparent: true, opacity: 0.4, side: THREE.DoubleSide
+            });
+            middleLayer = new THREE.Mesh(middleGeometry, middleMaterial);
+            middleLayer.position.set(0, 0, 0);
+            scene.add(middleLayer);
+
+            // Inner Layer
+            const innerGeometry = new THREE.SphereGeometry(1.5, 16, 12);
+            const innerMaterial = new THREE.MeshLambertMaterial({
+                color: 0xff6384, transparent: true, opacity: 0.5, side: THREE.DoubleSide
+            });
+            innerLayer = new THREE.Mesh(innerGeometry, innerMaterial);
+            innerLayer.position.set(0.2, 0, 0);
+            scene.add(innerLayer);
+
+            // Heart
+            const heartGeometry = new THREE.SphereGeometry(0.8, 8, 6);
+            const heartMaterial = new THREE.MeshLambertMaterial({
+                color: 0xdc143c, transparent: true, opacity: 0.7
+            });
+            heart = new THREE.Mesh(heartGeometry, heartMaterial);
+            heart.position.set(0.2, 0, 0.2);
+            scene.add(heart);
+
+            // Lungs
+            const lungGeometry = new THREE.SphereGeometry(1.2, 12, 8);
+            const lungMaterial = new THREE.MeshLambertMaterial({
+                color: 0xffb6c1, transparent: true, opacity: 0.6
+            });
+            
+            leftLung = new THREE.Mesh(lungGeometry, lungMaterial);
+            leftLung.position.set(-1.5, 0.5, 0);
+            leftLung.scale.set(0.7, 1.2, 0.6);
+            scene.add(leftLung);
+
+            rightLung = new THREE.Mesh(lungGeometry, lungMaterial);
+            rightLung.position.set(1.5, 0.5, 0);
+            rightLung.scale.set(0.8, 1.3, 0.6);
+            scene.add(rightLung);
+
+            // Mediastinum
+            const mediastinumGeometry = new THREE.CylinderGeometry(0.3, 0.3, 4);
+            const mediastinumMaterial = new THREE.MeshLambertMaterial({
+                color: 0x8b4513, transparent: true, opacity: 0.4
+            });
+            mediastinum = new THREE.Mesh(mediastinumGeometry, mediastinumMaterial);
+            mediastinum.rotation.z = Math.PI / 2;
+            mediastinum.position.set(0, 1.5, 0);
+            scene.add(mediastinum);
+        }
+
+        function createHotspots() {
+            const hotspotData = [
+                { pos: [0.2, 0, 0.2], info: "Heart - A muscular organ that pumps blood throughout the body. Contains four chambers: right and left atria, right and left ventricles." },
+                { pos: [-1.5, 0.5, 0], info: "Left Lung - Contains two lobes (superior and inferior). Responsible for oxygen exchange with the blood." },
+                { pos: [1.5, 0.5, 0], info: "Right Lung - Contains three lobes (superior, middle, and inferior). Larger than the left lung." },
+                { pos: [0, 1.5, 0], info: "Trachea - Airway that carries air to and from the lungs. Also called the windpipe." },
+                { pos: [0, 0, -1], info: "Sternum - Breast bone that protects the heart and major blood vessels." },
+                { pos: [-2.5, -3, -1.5], info: "Ribs - 12 pairs of bones that form the rib cage protecting thoracic organs." }
+            ];
+
+            hotspotData.forEach((data) => {
+                const geometry = new THREE.SphereGeometry(0.1, 8, 6);
+                const material = new THREE.MeshBasicMaterial({ 
+                    color: 0xe74c3c, transparent: true, opacity: 0.8
+                });
+                const hotspot = new THREE.Mesh(geometry, material);
+                hotspot.position.set(...data.pos);
+                hotspot.userData = { info: data.info };
+                scene.add(hotspot);
+                hotspotObjects.push(hotspot);
+            });
+        }
+
+        function setupEventListeners() {
+            // Opacity sliders
+            document.getElementById('outerOpacity').addEventListener('input', function() {
+                outerLayer.material.opacity = this.value / 100;
+                document.getElementById('outerValue').textContent = this.value + '%';
+            });
+
+            document.getElementById('middleOpacity').addEventListener('input', function() {
+                middleLayer.material.opacity = this.value / 100;
+                document.getElementById('middleValue').textContent = this.value + '%';
+            });
+
+            document.getElementById('innerOpacity').addEventListener('input', function() {
+                innerLayer.material.opacity = this.value / 100;
+                document.getElementById('innerValue').textContent = this.value + '%';
+            });
+
+            // Mouse events
+            renderer.domElement.addEventListener('click', onSceneClick);
+            window.addEventListener('resize', onWindowResize);
+        }
+
+        function onSceneClick(event) {
+            const rect = renderer.domElement.getBoundingClientRect();
+            const mouse = new THREE.Vector2(
+                ((event.clientX - rect.left) / rect.width) * 2 - 1,
+                -((event.clientY - rect.top) / rect.height) * 2 + 1
+            );
+
+            const raycaster = new THREE.Raycaster();
+            raycaster.setFromCamera(mouse, camera);
+
+            if (hotspotsEnabled) {
+                const intersects = raycaster.intersectObjects(hotspotObjects);
+                if (intersects.length > 0) {
+                    showTooltip(event.clientX, event.clientY, intersects[0].object.userData.info);
+                }
+            }
+        }
+
+        function showTooltip(x, y, text) {
+            const tooltip = document.getElementById('tooltip');
+            tooltip.textContent = text;
+            tooltip.style.display = 'block';
+            tooltip.style.left = x + 'px';
+            tooltip.style.top = (y - 50) + 'px';
+            setTimeout(() => tooltip.style.display = 'none', 5000);
+        }
+
+        function focusLayer(layer) {
+            [outerLayer, middleLayer, innerLayer].forEach(obj => {
+                if (obj && obj.material) obj.material.opacity = 0.3;
+            });
+
+            switch(layer) {
+                case 'outer': outerLayer.material.opacity = 0.8; break;
+                case 'middle': middleLayer.material.opacity = 0.8; break;
+                case 'inner': innerLayer.material.opacity = 0.8; break;
+            }
+        }
+
+        function resetFocus() {
+            document.getElementById('outerOpacity').value = 60;
+            document.getElementById('middleOpacity').value = 40;
+            document.getElementById('innerOpacity').value = 50;
+            
+            outerLayer.material.opacity = 0.6;
+            middleLayer.material.opacity = 0.4;
+            innerLayer.material.opacity = 0.5;
+            
+            document.getElementById('outerValue').textContent = '60%';
+            document.getElementById('middleValue').textContent = '40%';
+            document.getElementById('innerValue').textContent = '50%';
+        }
+
+        function highlightLayers() {
+            [outerLayer, middleLayer, innerLayer].forEach(obj => {
+                if (obj && obj.material) {
+                    obj.material.emissive.setHex(0x444444);
+                    obj.material.opacity = Math.min(obj.material.opacity + 0.2, 1.0);
+                }
+            });
+            
+            setTimeout(() => {
+                [outerLayer, middleLayer, innerLayer].forEach(obj => {
+                    if (obj && obj.material) obj.material.emissive.setHex(0x000000);
+                });
+            }, 1000);
+        }
+
+        function toggleBreathing() {
+            breathingEnabled = !breathingEnabled;
+            document.getElementById('breathingBtn').classList.toggle('active', breathingEnabled);
+        }
+
+        function toggleHeartbeat() {
+            heartbeatEnabled = !heartbeatEnabled;
+            document.getElementById('heartbeatBtn').classList.toggle('active', heartbeatEnabled);
+        }
+
+        function toggleAutoRotation() {
+            autoRotationEnabled = !autoRotationEnabled;
+            controls.autoRotate = autoRotationEnabled;
+            document.getElementById('rotationBtn').classList.toggle('active', autoRotationEnabled);
+        }
+
+        function toggleHotspots() {
+            hotspotsEnabled = !hotspotsEnabled;
+            document.getElementById('hotspotsBtn').classList.toggle('active', hotspotsEnabled);
+            hotspotObjects.forEach(hotspot => hotspot.visible = hotspotsEnabled);
+        }
+
+        function setCrossSection(type) {
+            currentCrossSection = type;
+            document.querySelectorAll('[id$="Btn"]').forEach(btn => btn.classList.remove('active'));
+            document.getElementById(type + 'Btn').classList.add('active');
+            updateCrossSection();
+        }
+
+        function updateCrossSection() {
+            if (!currentCrossSection) return;
+            const slicePos = parseFloat(document.getElementById('slicePosition').value);
+            
+            switch(currentCrossSection) {
+                case 'sagittal':
+                    outerLayer.position.x = slicePos;
+                    middleLayer.position.x = slicePos;
+                    innerLayer.position.x = slicePos;
+                    break;
+                case 'coronal':
+                    outerLayer.position.y = slicePos;
+                    middleLayer.position.y = slicePos;
+                    innerLayer.position.y = slicePos;
+                    break;
+                case 'transverse':
+                    outerLayer.position.z = slicePos;
+                    middleLayer.position.z = slicePos;
+                    innerLayer.position.z = slicePos;
+                    break;
+            }
+        }
+
+        function resetCrossSection() {
+            currentCrossSection = null;
+            document.querySelectorAll('[id$="Btn"]').forEach(btn => btn.classList.remove('active'));
+            outerLayer.position.set(0, 0, 0);
+            middleLayer.position.set(0, 0, 0);
+            innerLayer.position.set(0.2, 0, 0);
+        }
+
+        function setCameraView(view) {
+            switch(view) {
+                case 'anterior': camera.position.set(0, 0, 15); break;
+                case 'lateral': camera.position.set(15, 0, 0); break;
+                case 'posterior': camera.position.set(0, 0, -15); break;
+                case 'superior': camera.position.set(0, 15, 0); break;
+                case 'inferior': camera.position.set(0, -15, 0); break;
+                case 'closeHeart': camera.position.set(3, 2, 3); break;
+            }
+            controls.update();
+        }
+
+        function startGuidedTour() {
+            if (guidedTourActive) return;
+            guidedTourActive = true;
+            const views = [
+                { pos: [0, 0, 15], duration: 3000, message: "Anterior view - Observe chest wall structure" },
+                { pos: [15, 0, 0], duration: 3000, message: "Lateral view - Notice lung expansion" },
+                { pos: [0, 15, 0], duration: 3000, message: "Superior view - Observe thoracic cavity from above" },
+                { pos: [3, 2, 3], duration: 4000, message: "Close-up view - Focus on heart structures" }
+            ];
+
+            let currentIndex = 0;
+            const tourInterval = setInterval(() => {
+                if (currentIndex >= views.length) {
+                    clearInterval(tourInterval);
+                    guidedTourActive = false;
+                    return;
+                }
+                const view = views[currentIndex];
+                camera.position.set(...view.pos);
+                controls.update();
+                showFloatingInfo(view.message);
+                currentIndex++;
+            }, view.duration);
+        }
+
+        function showFloatingInfo(message) {
+            const infoDiv = document.createElement('div');
+            infoDiv.className = 'floating-info';
+            infoDiv.textContent = message;
+            infoDiv.style.display = 'block';
+            infoDiv.style.top = '50%';
+            infoDiv.style.left = '50%';
+            infoDiv.style.transform = 'translate(-50%, -50%)';
+            document.body.appendChild(infoDiv);
+            setTimeout(() => document.body.removeChild(infoDiv), 3000);
+        }
+
+        function initQuiz() {
+            quizQuestions = [
+                { question: "How many chambers does the human heart have?", options: ["2 chambers", "3 chambers", "4 chambers", "5 chambers"], correct: 2 },
+                { question: "Which lung has more lobes?", options: ["Left lung", "Right lung", "Both have equal lobes", "Neither has lobes"], correct: 1 },
+                { question: "What is the function of the pleural cavity?", options: ["Blood storage", "Air exchange protection", "Food digestion", "Hormone production"], correct: 1 },
+                { question: "The trachea is also known as the:", options: ["Windpipe", "Food pipe", "Heart tube", "Lung stem"], correct: 0 },
+                { question: "How many pairs of ribs protect the thoracic cavity?", options: ["10 pairs", "11 pairs", "12 pairs", "13 pairs"], correct: 2 }
+            ];
+        }
+
+        function startQuiz() {
+            currentQuizIndex = 0;
+            quizScore = 0;
+            document.getElementById('quizModal').style.display = 'flex';
+            showQuizQuestion();
+        }
+
+        function showQuizQuestion() {
+            if (currentQuizIndex >= quizQuestions.length) {
+                showQuizResults();
+                return;
+            }
+
+            const question = quizQuestions[currentQuizIndex];
+            const content = document.getElementById('quizContent');
+            content.innerHTML = `
+                <div class="progress-bar">
+                    <div class="progress-fill" style="width: ${((currentQuizIndex + 1) / quizQuestions.length) * 100}%"></div>
+                </div>
+                <div class="quiz-question">
+                    <h3>Question ${currentQuizIndex + 1} of ${quizQuestions.length}</h3>
+                    <p><strong>${question.question}</strong></p>
+                </div>
+                <div class="quiz-options">
+                    ${question.options.map((option, index) => 
+                        `<div class="quiz-option" onclick="selectQuizOption(${index})">${option}</div>`
+                    ).join('')}
+                </div>
+            `;
+        }
+
+        function selectQuizOption(selectedIndex) {
+            const question = quizQuestions[currentQuizIndex];
+            const options = document.querySelectorAll('.quiz-option');
+            
+            options.forEach((option, index) => {
+                option.style.pointerEvents = 'none';
+                if (index === question.correct) option.classList.add('correct');
+                else if (index === selectedIndex && index !== question.correct) option.classList.add('incorrect');
+            });
+
+            if (selectedIndex === question.correct) quizScore++;
+
+            setTimeout(() => {
+                currentQuizIndex++;
+                showQuizQuestion();
+            }, 2000);
+        }
+
+        function showQuizResults() {
+            const percentage = Math.round((quizScore / quizQuestions.length) * 100);
+            const grade = percentage >= 80 ? 'A' : percentage >= 70 ? 'B' : percentage >= 60 ? 'C' : 'F';
+            
+            document.getElementById('quizContent').innerHTML = `
+                <div style="text-align: center;">
+                    <h3>Quiz Complete!</h3>
+                    <div style="font-size: 48px; margin: 20px 0;">${quizScore}/${quizQuestions.length}</div>
+                    <div style="font-size: 24px; color: ${percentage >= 70 ? 'green' : 'red'};">
+                        ${percentage}% - Grade: ${grade}
+                    </div>
+                    <p style="margin-top: 20px; color: #7f8c8d;">
+                        ${percentage >= 80 ? 'Excellent work!' : 
+                          percentage >= 70 ? 'Good job!' : 
+                          percentage >= 60 ? 'Keep studying!' : 
+                          'Need more practice!'}
+                    </p>
+                    <button class="btn btn-primary" onclick="startQuiz()">Retake Quiz</button>
+                </div>
+            `;
+        }
+
+        function closeQuiz() {
+            document.getElementById('quizModal').style.display = 'none';
+        }
+
+        function saveCurrentView() {
+            const name = prompt('Enter name for this view:');
+            if (!name) return;
+            
+            const bookmark = {
+                id: Date.now(), name: name,
+                cameraPosition: { x: camera.position.x, y: camera.position.y, z: camera.position.z },
+                cameraTarget: { x: controls.target.x, y: controls.target.y, z: controls.target.z },
+                opacities: {
+                    outer: document.getElementById('outerOpacity').value,
+                    middle: document.getElementById('middleOpacity').value,
+                    inner: document.getElementById('innerOpacity').value
+                }
+            };
+            
+            bookmarks.push(bookmark);
+            localStorage.setItem('anatomyBookmarks', JSON.stringify(bookmarks));
+            updateBookmarksDisplay();
+            alert(`View "${name}" saved successfully!`);
+        }
+
+        function loadBookmark(id) {
+            const bookmark = bookmarks.find(b => b.id === id);
+            if (!bookmark) return;
+            
+            camera.position.set(bookmark.cameraPosition.x, bookmark.cameraPosition.y, bookmark.cameraPosition.z);
+            controls.target.set(bookmark.cameraTarget.x, bookmark.cameraTarget.y, bookmark.cameraTarget.z);
+            controls.update();
+            
+            document.getElementById('outerOpacity').value = bookmark.opacities.outer;
+            document.getElementById('middleOpacity').value = bookmark.opacities.middle;
+            document.getElementById('innerOpacity').value = bookmark.opacities.inner;
+            
+            outerLayer.material.opacity = bookmark.opacities.outer / 100;
+            middleLayer.material.opacity = bookmark.opacities.middle / 100;
+            innerLayer.material.opacity = bookmark.opacities.inner / 100;
+            
+            document.getElementById('outerValue').textContent = bookmark.opacities.outer + '%';
+            document.getElementById('middleValue').textContent = bookmark.opacities.middle + '%';
+            document.getElementById('innerValue').textContent = bookmark.opacities.inner + '%';
+        }
+
+        function deleteBookmark(id) {
+            bookmarks = bookmarks.filter(b => b.id !== id);
+            localStorage.setItem('anatomyBookmarks', JSON.stringify(bookmarks));
+            updateBookmarksDisplay();
+        }
+
+        function clearAllBookmarks() {
+            if (confirm('Clear all bookmarks?')) {
+                bookmarks = [];
+                localStorage.removeItem('anatomyBookmarks');
+                updateBookmarksDisplay();
+            }
+        }
+
+        function updateBookmarksDisplay() {
+            const bookmarkList = document.getElementById('bookmarkList');
+            bookmarkList.innerHTML = '';
+            
+            bookmarks.forEach(bookmark => {
+                const item = document.createElement('div');
+                item.className = 'bookmark-item';
+                item.innerHTML = `
+                    <span class="bookmark-name">${bookmark.name}</span>
+                    <div class="bookmark-actions">
+                        <button class="bookmark-btn bookmark-load" onclick="loadBookmark(${bookmark.id})">Load</button>
+                        <button class="bookmark-btn bookmark-delete" onclick="deleteBookmark(${bookmark.id})">Del</button>
+                    </div>
+                `;
+                bookmarkList.appendChild(item);
+            });
+        }
+
+        function exportQuizResults() {
+            const data = { timestamp: new Date().toISOString(), score: quizScore, total: quizQuestions.length };
+            const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `anatomy_quiz_${new Date().toISOString().split('T')[0]}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        function exportMeasurements() {
+            const data = { timestamp: new Date().toISOString(), bookmarks: bookmarks, settings: { lightingMode: currentLightingMode } };
+            const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `anatomy_data_${new Date().toISOString().split('T')[0]}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        function captureScreenshot() {
+            const canvas = renderer.domElement;
+            const url = canvas.toDataURL('image/png');
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `anatomy_view_${Date.now()}.png`;
+            a.click();
+            showFloatingInfo('Screenshot captured!');
+        }
+
+        function toggleAnnotation() {
+            annotationEnabled = !annotationEnabled;
+            document.getElementById('annotationBtn').classList.toggle('active', annotationEnabled);
+        }
+
+        function toggleBookmark() {
+            bookmarkEnabled = !bookmarkEnabled;
+            document.getElementById('bookmarkBtn').classList.toggle('active', bookmarkEnabled);
+        }
+
+        function onWindowResize() {
+            camera.aspect = (window.innerWidth - 320) / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth - 320, window.innerHeight);
+        }
+
+        let frameCount = 0;
+        let lastTime = performance.now();
+        let fps = 60;
+
+        function animate() {
+            requestAnimationFrame(animate);
+            
+            // FPS counter
+            frameCount++;
+            const currentTime = performance.now();
+            if (currentTime - lastTime >= 1000) {
+                fps = Math.round((frameCount * 1000) / (currentTime - lastTime));
+                document.getElementById('fpsCounter').textContent = `FPS: ${fps}`;
+                frameCount = 0;
+                lastTime = currentTime;
+            }
+            
+            // Animations
+            const time = Date.now() * 0.001;
+            
+            if (breathingEnabled) {
+                const breathScale = 1 + Math.sin(time * 2) * 0.05;
+                leftLung.scale.y = 1.2 * breathScale;
+                rightLung.scale.y = 1.3 * breathScale;
+            }
+            
+            if (heartbeatEnabled) {
+                const heartbeatScale = 1 + Math.sin(time * 8) * 0.1;
+                heart.scale.setScalar(heartbeatScale);
+            }
+            
+            controls.update();
+            renderer.render(scene, camera);
+        }
+
+        // Initialize
+        init();
+    </script>
+</body>
+</html>
